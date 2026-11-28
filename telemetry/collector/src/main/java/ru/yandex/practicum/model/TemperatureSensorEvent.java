@@ -1,10 +1,16 @@
 package ru.yandex.practicum.model;
 
 import jakarta.validation.constraints.NotBlank;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * Событие датчика температуры, содержащее информацию о температуре в градусах Цельсия и Фаренгейта
  */
+@Getter
+@Setter
+@ToString(callSuper = true)
 public class TemperatureSensorEvent extends SensorEvent{
     /**
      * Температура в градусах Цельсия
