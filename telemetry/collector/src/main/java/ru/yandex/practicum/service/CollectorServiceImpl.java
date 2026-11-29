@@ -10,6 +10,7 @@ import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.VoidSerializer;
 import org.springframework.stereotype.Service;
+import ru.yandex.practicum.kafka.telemetry.event.HubEventAvro;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
 import ru.yandex.practicum.mapping.CollectorMapper;
 import ru.yandex.practicum.model.HubEvent;
@@ -29,6 +30,9 @@ public class CollectorServiceImpl implements CollectorService{
 
     private final Producer<String, SpecificRecordBase> producer;
 
+    /**
+     * Указание настроек продюсера и его инициализация
+     */
     public CollectorServiceImpl() {
         Properties config = new Properties();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA_SERVER);
@@ -48,8 +52,10 @@ public class CollectorServiceImpl implements CollectorService{
     @Override
     public void AddHubEvent(HubEvent newHubEvent) {
         log.info("Получено новое событие от хаба: {}", newHubEvent.toString());
+        HubEventAvro hubEventAvro = CollectorMapper.hubEventToHubEventAvro(newHubEvent);
+        ProducerRecord<String, SpecificRecordBase> record = new ProducerRecord<>(HUB_TOPIC_NAME, hubEventAvro);
+        producer.send(record);
     }
-
 
     /**
      * Метод выполняется перед уничтожением сервиса.

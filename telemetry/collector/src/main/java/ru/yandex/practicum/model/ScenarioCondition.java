@@ -17,7 +17,7 @@ public class ScenarioCondition {
     private String sensorId;
 
     /**
-     * Тип условия
+     * Тип условия, которое может использоваться в сценариях
      */
     @NonNull
     private ScenarioConditionType type;

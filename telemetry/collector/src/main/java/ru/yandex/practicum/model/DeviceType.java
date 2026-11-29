@@ -1,5 +1,8 @@
 package ru.yandex.practicum.model;
 
+/**
+ * Перечисление возможных типов устройств
+ */
 public enum DeviceType {
     MOTION_SENSOR,
     TEMPERATURE_SENSOR,
