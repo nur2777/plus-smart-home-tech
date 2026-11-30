@@ -4,11 +4,8 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.avro.specific.SpecificRecordBase;
-import org.apache.kafka.clients.producer.KafkaProducer;
-import org.apache.kafka.clients.producer.Producer;
-import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.clients.producer.ProducerRecord;
-import org.apache.kafka.common.serialization.VoidSerializer;
+import org.apache.kafka.clients.producer.*;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.stereotype.Service;
 import ru.yandex.practicum.kafka.telemetry.event.HubEventAvro;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
@@ -19,6 +16,8 @@ import ru.yandex.practicum.serializer.CollectorAvroSerializer;
 
 import java.time.Duration;
 import java.util.Properties;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 
 @Service
 @Slf4j
@@ -36,7 +35,7 @@ public class CollectorServiceImpl implements CollectorService{
     public CollectorServiceImpl() {
         Properties config = new Properties();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA_SERVER);
-        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, VoidSerializer.class);
+        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, CollectorAvroSerializer.class);
         this.producer =  new KafkaProducer<>(config);
     }
@@ -45,16 +44,15 @@ public class CollectorServiceImpl implements CollectorService{
     public void AddSensorEvent(SensorEvent newSensorEvent) {
         log.info("Получено новое событие от датчика: {}", newSensorEvent.toString());
         SensorEventAvro sensorEventAvro = CollectorMapper.sensorEventToSensorEventAvro(newSensorEvent);
-        ProducerRecord<String, SpecificRecordBase> record = new ProducerRecord<>(SENSOR_TOPIC_NAME, sensorEventAvro);
-        producer.send(record);
+        sendEventInKafka(SENSOR_TOPIC_NAME, sensorEventAvro.getTimestamp().toEpochMilli(),
+                sensorEventAvro.getHubId(), sensorEventAvro);
     }
 
     @Override
     public void AddHubEvent(HubEvent newHubEvent) {
         log.info("Получено новое событие от хаба: {}", newHubEvent.toString());
         HubEventAvro hubEventAvro = CollectorMapper.hubEventToHubEventAvro(newHubEvent);
-        ProducerRecord<String, SpecificRecordBase> record = new ProducerRecord<>(HUB_TOPIC_NAME, hubEventAvro);
-        producer.send(record);
+        sendEventInKafka(HUB_TOPIC_NAME,hubEventAvro.getTimestamp().toEpochMilli(),hubEventAvro.getHubId(),hubEventAvro);
     }
 
     /**
@@ -65,5 +63,18 @@ public class CollectorServiceImpl implements CollectorService{
     public void preDestroy() {
         producer.flush();
         producer.close(Duration.ofSeconds(5)); //закрываем продюсер в течение 5 секунд
+    }
+
+    private void sendEventInKafka(String topicName, Long timestamp, String key, SpecificRecordBase value) {
+        ProducerRecord<String, SpecificRecordBase> record = new ProducerRecord<>(topicName, null, timestamp,
+                key, value);
+        Future<RecordMetadata> result = producer.send(record);
+        try {
+            RecordMetadata recordMetadata = result.get();
+            log.info("Событие успешно отправлено в брокер. Партиция: " + recordMetadata.partition());
+        } catch (InterruptedException | ExecutionException e) {
+            log.error("Ошибка в процессе отправки события в брокер: " + e.getLocalizedMessage());
+            throw new RuntimeException(e);
+        }
     }
 }
