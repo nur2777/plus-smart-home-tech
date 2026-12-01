@@ -1,6 +1,5 @@
 package ru.yandex.practicum.model;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -15,7 +14,6 @@ public class SwitchSensorEvent extends SensorEvent{
     /**
      * Текущее состояние переключателя. true - включен, false - выключен.
      */
-    @NotBlank
     private boolean state;
 
     @Override

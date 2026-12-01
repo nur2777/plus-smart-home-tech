@@ -1,6 +1,5 @@
 package ru.yandex.practicum.model;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -15,17 +14,14 @@ public class ClimateSensorEvent extends SensorEvent{
     /**
      * Уровень температуры по шкале Цельсия.
      */
-    @NotBlank
     private int temperatureC;
     /**
      * Влажность
      */
-    @NotBlank
     private int humidity;
     /**
      * Уровень CO2.
      */
-    @NotBlank
     private int co2Level;
 
     @Override

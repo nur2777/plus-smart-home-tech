@@ -1,9 +1,8 @@
 package ru.yandex.practicum.model;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -11,7 +10,6 @@ import lombok.RequiredArgsConstructor;
  */
 @Data
 @RequiredArgsConstructor
-@NoArgsConstructor
 public class DeviceAction {
     /**
      * Идентификатор датчика, связанного с действием
@@ -22,7 +20,7 @@ public class DeviceAction {
     /**
      * Тип действия при срабатывании условия активации сценария
      */
-    @NonNull
+    @NotNull
     private DeviceActionType type;
 
     /**

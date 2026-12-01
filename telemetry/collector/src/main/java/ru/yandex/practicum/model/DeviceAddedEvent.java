@@ -1,6 +1,7 @@
 package ru.yandex.practicum.model;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
@@ -22,7 +23,7 @@ public class DeviceAddedEvent extends HubEvent{
     /**
      * Перечисление типов устройств, которые могут быть добавлены в систему
      */
-    @NotBlank
+    @NotNull
     DeviceType deviceType;
 
     @Override
