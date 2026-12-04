@@ -1,11 +1,13 @@
 package ru.yandex.practicum.eventHandler;
 
+import org.springframework.stereotype.Component;
 import ru.yandex.practicum.grpc.telemetry.event.SensorEventProto;
 import ru.yandex.practicum.model.MotionSensorEvent;
 import ru.yandex.practicum.model.SensorEvent;
 
 import java.time.Instant;
 
+@Component
 public class MotionSensorEventHandler implements SensorEventHandler {
     @Override
     public SensorEventProto.PayloadCase getMessageType() {
