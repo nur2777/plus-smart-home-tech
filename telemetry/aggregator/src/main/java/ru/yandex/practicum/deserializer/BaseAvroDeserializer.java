@@ -1,6 +1,5 @@
-package ru.yandex.practicum.serializer;
+package ru.yandex.practicum.deserializer;
 
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.apache.avro.Schema;
 import org.apache.avro.io.BinaryDecoder;
 import org.apache.avro.io.DatumReader;
@@ -9,11 +8,8 @@ import org.apache.avro.specific.SpecificDatumReader;
 import org.apache.avro.specific.SpecificRecordBase;
 import org.apache.kafka.common.serialization.Deserializer;
 
-import java.io.IOException;
-
 public class BaseAvroDeserializer<T extends SpecificRecordBase> implements Deserializer<T> {
-    private final Schema schema;
-    private DecoderFactory decoderFactory = new DecoderFactory();
+    private final DecoderFactory decoderFactory;
     private final DatumReader<T> reader;
 
 
@@ -22,11 +18,9 @@ public class BaseAvroDeserializer<T extends SpecificRecordBase> implements Deser
     }
 
     public BaseAvroDeserializer(DecoderFactory decoderFactory, Schema schema) {
-        this.schema = schema;
-        this.reader = new SpecificDatumReader<T>();
+        this.decoderFactory = decoderFactory;
+        this.reader = new SpecificDatumReader<>(schema);
     }
-
-    // ...
 
     @Override
     public T deserialize(String topic, byte[] data) {
