@@ -2,7 +2,10 @@ package ru.yandex.practicum.serializer;
 
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.apache.avro.Schema;
+import org.apache.avro.io.BinaryDecoder;
+import org.apache.avro.io.DatumReader;
 import org.apache.avro.io.DecoderFactory;
+import org.apache.avro.specific.SpecificDatumReader;
 import org.apache.avro.specific.SpecificRecordBase;
 import org.apache.kafka.common.serialization.Deserializer;
 
@@ -11,7 +14,8 @@ import java.io.IOException;
 public class BaseAvroDeserializer<T extends SpecificRecordBase> implements Deserializer<T> {
     private final Schema schema;
     private DecoderFactory decoderFactory = new DecoderFactory();
-    private final JsonMapper jsonMapper = new JsonMapper();
+    private final DatumReader<T> reader;
+
 
     public BaseAvroDeserializer(Schema schema) {
         this(DecoderFactory.get(), schema);
@@ -19,7 +23,7 @@ public class BaseAvroDeserializer<T extends SpecificRecordBase> implements Deser
 
     public BaseAvroDeserializer(DecoderFactory decoderFactory, Schema schema) {
         this.schema = schema;
-        this.decoderFactory = decoderFactory;
+        this.reader = new SpecificDatumReader<T>();
     }
 
     // ...
@@ -27,9 +31,13 @@ public class BaseAvroDeserializer<T extends SpecificRecordBase> implements Deser
     @Override
     public T deserialize(String topic, byte[] data) {
         try {
-            return jsonMapper.readValue(data, schema.getClass());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+            if (data != null) {
+                BinaryDecoder decoder = decoderFactory.binaryDecoder(data, null);
+                return this.reader.read(null, decoder);
+            }
+            return null;
+        } catch (Exception e) {
+            throw new DeserializationException("Ошибка десериализации данных из топика [" + topic + "]", e);
         }
     }
 }
