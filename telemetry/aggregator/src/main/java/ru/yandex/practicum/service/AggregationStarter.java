@@ -105,7 +105,7 @@ public class AggregationStarter {
         properties.put(ConsumerConfig.CLIENT_ID_CONFIG, "AggregatorConsumer");
         properties.put(ConsumerConfig.GROUP_ID_CONFIG, "aggregator.group.id");
         properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA_SERVER);
-        properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringSerializer.class.getCanonicalName());
+        properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getCanonicalName());
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, SensorEventDeserializer.class.getCanonicalName());
         return properties;
     }
