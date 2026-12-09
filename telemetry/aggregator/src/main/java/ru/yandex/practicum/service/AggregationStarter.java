@@ -6,18 +6,18 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.avro.specific.SpecificRecordBase;
 import org.apache.kafka.clients.consumer.*;
 import org.apache.kafka.clients.producer.*;
-import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
-import org.apache.kafka.common.serialization.VoidDeserializer;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.deserializer.AggregatorAvroSerializer;
 import ru.yandex.practicum.deserializer.SensorEventDeserializer;
 import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
+import ru.yandex.practicum.kafka.telemetry.event.SensorStateAvro;
 import ru.yandex.practicum.kafka.telemetry.event.SensorsSnapshotAvro;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -30,7 +30,6 @@ import java.util.concurrent.Future;
 @RequiredArgsConstructor
 public class AggregationStarter {
 
-    // ... объявление полей и конструктора ...
     private final Properties consumerProps;
     private final KafkaConsumer<String, SensorEventAvro> consumer;
     private static final List<String> CONSUMER_TOPICS = List.of("telemetry.sensors.v1");
@@ -40,6 +39,8 @@ public class AggregationStarter {
     private static final String PRODUCER_TOPIC_NAME = "telemetry.snapshots.v1";
 
     public static final String KAFKA_SERVER = "localhost:9092";
+    private Map<String,SensorsSnapshotAvro> snapshotMap;
+
 
     public AggregationStarter() {
         consumerProps = getConsumerProperties();
@@ -48,6 +49,7 @@ public class AggregationStarter {
 
         producerProps = getProducerProperties();
         producer = new KafkaProducer<>(producerProps);
+        snapshotMap = new HashMap<>();
     }
 
     /**
@@ -140,25 +142,49 @@ public class AggregationStarter {
         }
     }
 
+    /**
+     * Метод агрегации событий в снапшоты
+     * @param event событие
+     * @return  снапшот
+     */
     private Optional<SensorsSnapshotAvro> updateState(SensorEventAvro event) {
-//        Проверяем, есть ли снапшот для event.getHubId()
-//        Если снапшот есть, то достаём его
-//        Если нет, то создаём новый
-//
-//        Проверяем, есть ли в снапшоте данные для event.getId()
-//        Если данные есть, то достаём их в переменную oldState
-//        Проверка, если oldState.getTimestamp() произошёл позже, чем
-//        event.getTimestamp() или oldState.getData() равен
-//        event.getPayload(), то ничего обнавлять не нужно, выходим из метода
-//        вернув Optional.empty()
-//
-//        // если дошли до сюда, значит, пришли новые данные и
-//        // снапшот нужно обновить
-//        Создаём экземпляр SensorStateAvro на основе данных события
-//        Добавляем полученный экземпляр в снапшот
-//        Обновляем таймстемп снапшота таймстемпом из события
-//        Возвращаем снапшот - Optional.of(snapshot)
-          return Optional.empty();
+        SensorsSnapshotAvro snapshot;
+
+        // Проверяем, есть ли снапшот для event.getHubId()
+        if (snapshotMap.containsKey(event.getHubId())) {
+            //Если снапшот есть, то достаём его
+            snapshot = snapshotMap.get(event.getHubId());
+        } else {
+            //Если нет, то создаём новый
+            snapshot = SensorsSnapshotAvro.newBuilder()
+                    .setHubId(event.getHubId())
+                    .setSensorsState( new HashMap<>())
+                    .build();
+        }
+        //        Проверяем, есть ли в снапшоте данные для event.getId()
+        if (snapshot.getSensorsState().containsKey(event.getId())) {
+            //        Если данные есть, то достаём их в переменную oldState
+            SensorStateAvro oldState = snapshot.getSensorsState().get(event.getId());
+            //        Проверка, если oldState.getTimestamp() произошёл позже, чем
+            //        event.getTimestamp() или oldState.getData() равен
+            //        event.getPayload(), то ничего обнавлять не нужно, выходим из метода вернув Optional.empty()
+            if (oldState.getTimestamp().isAfter(event.getTimestamp()) || oldState.getData().equals(event.getPayload()) ) {
+                return Optional.empty();
+            }
+        }
+        //        если дошли до сюда, значит, пришли новые данные и снапшот нужно обновить
+        //        Создаём экземпляр SensorStateAvro на основе данных события
+        //        Добавляем полученный экземпляр в снапшот
+        SensorStateAvro newState = SensorStateAvro.newBuilder()
+                .setTimestamp(event.getTimestamp())
+                .setData(event.getPayload())
+                .build();
+        snapshot.getSensorsState().put(event.getId(),newState);
+
+        //        Обновляем таймстемп снапшота таймстемпом из события
+        snapshot.setTimestamp(event.getTimestamp());
+        //        Возвращаем снапшот - Optional.of(snapshot)
+        return Optional.of(snapshot);
     }
 
     /**
