@@ -17,7 +17,6 @@ import ru.yandex.practicum.kafka.telemetry.event.SensorStateAvro;
 import ru.yandex.practicum.kafka.telemetry.event.SensorsSnapshotAvro;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -30,6 +29,7 @@ import java.util.concurrent.Future;
 @RequiredArgsConstructor
 public class AggregationStarter {
 
+    public static final int CONSUME_ATTEMPT_TIMEOUT = 500;
     private final Properties consumerProps;
     private final KafkaConsumer<String, SensorEventAvro> consumer;
     private static final List<String> CONSUMER_TOPICS = List.of("telemetry.sensors.v1");
@@ -59,36 +59,30 @@ public class AggregationStarter {
      */
     public void start() {
         try {
-            // ... подготовка к обработке данных ...
-            // ... например, подписка на топик ...
             consumer.subscribe(CONSUMER_TOPICS);
-
-            // Цикл обработки событий
             while (true) {
-                ConsumerRecords<String, SensorEventAvro> records = consumer.poll(Duration.ofSeconds(1));
-                // ... и обработка полученных данных ...
+                ConsumerRecords<String, SensorEventAvro> records = consumer.poll(Duration.ofMillis(CONSUME_ATTEMPT_TIMEOUT));
                 for (ConsumerRecord<String, SensorEventAvro> record : records) {
-                    log.info("топик = {}, партиция = {}, смещение = {}, ключ: {}, значение: {}\n",
+                    log.info("Получена новая запись. Топик = {}, партиция = {}, смещение = {}, ключ: {}, значение: {}\n",
                             record.topic(), record.partition(), record.offset(), record.key(), record.value());
-
+                    Optional<SensorsSnapshotAvro> sensorSnapshot = updateState(record.value());
+                    log.debug("Выполнена агрегация события.");
+                    if (sensorSnapshot.isPresent()) {
+                        log.debug("Состояние снапшота обновилось.");
+                        SensorsSnapshotAvro snapshot = sensorSnapshot.get();
+                        sendSnapshotInKafka(PRODUCER_TOPIC_NAME, snapshot.getTimestamp().toEpochMilli(),snapshot.getHubId(), snapshot);
+                    } else {
+                        log.debug("Cнапшот не был обновлён. Запись в Kafka не отправлена.");
+                    }
                 }
                 consumer.commitAsync();
             }
-
         } catch (WakeupException ignored) {
-            // игнорируем - закрываем консьюмер и продюсер в блоке finally
         } catch (Exception e) {
             log.error("Ошибка во время обработки событий от датчиков", e);
         } finally {
-
             try {
-                // Перед тем, как закрыть продюсер и консьюмер, нужно убедиться,
-                // что все сообщения, лежащие в буффере, отправлены и
-                // все оффсеты обработанных сообщений зафиксированы
-
-                // здесь нужно вызвать метод продюсера для сброса данных в буффере
                 producer.flush();
-                // здесь нужно вызвать метод консьюмера для фиксации смещений
                 consumer.commitSync();
             } finally {
                 log.info("Закрываем консьюмер");
@@ -135,7 +129,7 @@ public class AggregationStarter {
         Future<RecordMetadata> result = producer.send(record);
         try {
             RecordMetadata recordMetadata = result.get();
-            log.info("Cнапшот успешно отправлено в брокер. Партиция: " + recordMetadata.partition());
+            log.debug("Cнапшот успешно отправлено в брокер. Партиция: " + recordMetadata.partition());
         } catch (InterruptedException | ExecutionException e) {
             log.error("Ошибка в процессе отправки снапшота в брокер: " + e.getLocalizedMessage());
             throw new RuntimeException(e);
@@ -148,42 +142,34 @@ public class AggregationStarter {
      * @return  снапшот
      */
     private Optional<SensorsSnapshotAvro> updateState(SensorEventAvro event) {
+        log.debug("Выполняется агрегация события: {}",event.toString());
         SensorsSnapshotAvro snapshot;
-
-        // Проверяем, есть ли снапшот для event.getHubId()
         if (snapshotMap.containsKey(event.getHubId())) {
-            //Если снапшот есть, то достаём его
             snapshot = snapshotMap.get(event.getHubId());
+            log.debug("Снапшот существует. ключ: {}",event.getHubId());
         } else {
-            //Если нет, то создаём новый
             snapshot = SensorsSnapshotAvro.newBuilder()
                     .setHubId(event.getHubId())
+                    .setTimestamp(event.getTimestamp())
                     .setSensorsState( new HashMap<>())
                     .build();
+            log.debug("Снапшот создан. ключ: {}",event.getHubId());
         }
-        //        Проверяем, есть ли в снапшоте данные для event.getId()
         if (snapshot.getSensorsState().containsKey(event.getId())) {
-            //        Если данные есть, то достаём их в переменную oldState
             SensorStateAvro oldState = snapshot.getSensorsState().get(event.getId());
-            //        Проверка, если oldState.getTimestamp() произошёл позже, чем
-            //        event.getTimestamp() или oldState.getData() равен
-            //        event.getPayload(), то ничего обнавлять не нужно, выходим из метода вернув Optional.empty()
+            log.debug("Состояние датчика {} существует : {}",event.getId(),oldState.toString());
             if (oldState.getTimestamp().isAfter(event.getTimestamp()) || oldState.getData().equals(event.getPayload()) ) {
                 return Optional.empty();
             }
         }
-        //        если дошли до сюда, значит, пришли новые данные и снапшот нужно обновить
-        //        Создаём экземпляр SensorStateAvro на основе данных события
-        //        Добавляем полученный экземпляр в снапшот
         SensorStateAvro newState = SensorStateAvro.newBuilder()
                 .setTimestamp(event.getTimestamp())
                 .setData(event.getPayload())
                 .build();
         snapshot.getSensorsState().put(event.getId(),newState);
-
-        //        Обновляем таймстемп снапшота таймстемпом из события
+        log.debug("Новое состояние :{}",newState.toString());
         snapshot.setTimestamp(event.getTimestamp());
-        //        Возвращаем снапшот - Optional.of(snapshot)
+        snapshotMap.put(event.getHubId(),snapshot);
         return Optional.of(snapshot);
     }
 
