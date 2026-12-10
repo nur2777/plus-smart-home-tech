@@ -8,16 +8,16 @@ import org.apache.avro.specific.SpecificDatumReader;
 import org.apache.avro.specific.SpecificRecordBase;
 import org.apache.kafka.common.serialization.Deserializer;
 
-public class BaseAvroDeserializer<T extends SpecificRecordBase> implements Deserializer<T> {
+public class GeneralAvroDeserializer<T extends SpecificRecordBase> implements Deserializer<T> {
     private final DecoderFactory decoderFactory;
     private final DatumReader<T> reader;
 
 
-    public BaseAvroDeserializer(Schema schema) {
+    public GeneralAvroDeserializer(Schema schema) {
         this(DecoderFactory.get(), schema);
     }
 
-    public BaseAvroDeserializer(DecoderFactory decoderFactory, Schema schema) {
+    public GeneralAvroDeserializer(DecoderFactory decoderFactory, Schema schema) {
         this.decoderFactory = decoderFactory;
         this.reader = new SpecificDatumReader<>(schema);
     }

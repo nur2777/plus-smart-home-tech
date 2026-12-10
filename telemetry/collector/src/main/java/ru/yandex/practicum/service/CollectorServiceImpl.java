@@ -12,7 +12,7 @@ import ru.yandex.practicum.kafka.telemetry.event.SensorEventAvro;
 import ru.yandex.practicum.mapping.CollectorMapper;
 import ru.yandex.practicum.model.HubEvent;
 import ru.yandex.practicum.model.SensorEvent;
-import ru.yandex.practicum.serializer.CollectorAvroSerializer;
+import ru.yandex.practicum.serializer.GeneralAvroSerializer;
 
 import java.time.Duration;
 import java.util.Properties;
@@ -36,7 +36,7 @@ public class CollectorServiceImpl implements CollectorService{
         Properties config = new Properties();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA_SERVER);
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, CollectorAvroSerializer.class);
+        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, GeneralAvroSerializer.class);
         this.producer =  new KafkaProducer<>(config);
     }
 
