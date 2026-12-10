@@ -1,3 +1,5 @@
+package ru.yandex.practicum;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
@@ -18,8 +20,6 @@ public class AnalyzerApplication {
         hubEventsThread.setName("HubEventHandlerThread");
         hubEventsThread.start();
 
-        // В текущем потоке начинаем обработку
-        // снимков состояния датчиков
         snapshotProcessor.start();
     }
 }
