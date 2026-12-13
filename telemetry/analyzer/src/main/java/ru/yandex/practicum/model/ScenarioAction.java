@@ -2,10 +2,7 @@ package ru.yandex.practicum.model;
 
 import jakarta.persistence.*;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * Модель описывает действия которые нужно выполнить при выполнении условий сценария
@@ -15,14 +12,16 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @Table(name = "scenario_actions")
 public class ScenarioAction {
 
     /**
      * Составной ключ (scenario_id, sensor_id, action_id) для сущности scenario_actions
      */
+    @Builder.Default
     @EmbeddedId
-    private ScenarioActionId id;
+    private ScenarioActionId id = new ScenarioActionId();
 
     /**
      * Сценарий

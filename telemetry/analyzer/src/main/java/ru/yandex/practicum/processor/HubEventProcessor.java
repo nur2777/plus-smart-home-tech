@@ -80,6 +80,4 @@ public class HubEventProcessor implements Runnable {
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, HubEventDeserializer.class.getCanonicalName());
         return properties;
     }
-
-    // ...детали реализации...
 }

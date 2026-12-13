@@ -1,10 +1,7 @@
 package ru.yandex.practicum.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * Модель описывает условия которые должны совпасть для сценария
@@ -14,14 +11,16 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 @Table(name = "scenario_conditions")
 public class ScenarioCondition {
 
     /**
      * Составной ключ (scenario_id, sensor_id, condition_id) для сущности scenario_conditions
      */
+    @Builder.Default
     @EmbeddedId
-    private ScenarioConditionId id;
+    private ScenarioConditionId id = new ScenarioConditionId();
 
     /**
      * Сценарий

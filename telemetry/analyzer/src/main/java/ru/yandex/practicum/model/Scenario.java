@@ -1,9 +1,7 @@
 package ru.yandex.practicum.model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +12,9 @@ import java.util.List;
 @Entity
 @Setter
 @Getter
+@Builder
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "scenarios")
 public class Scenario {
 
@@ -41,12 +41,14 @@ public class Scenario {
     /**
      * Условия
      */
+    @Builder.Default
     @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ScenarioCondition> conditions = new ArrayList<>();
 
     /**
      * Действия
      */
+    @Builder.Default
     @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ScenarioAction> actions = new ArrayList<>();
 }
