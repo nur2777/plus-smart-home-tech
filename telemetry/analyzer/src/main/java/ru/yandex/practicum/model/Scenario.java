@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Модель данных для описания сценария
  */
@@ -35,4 +38,15 @@ public class Scenario {
     @Column(name = "name", nullable = false)
     private String name;
 
+    /**
+     * Условия
+     */
+    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ScenarioCondition> conditions = new ArrayList<>();
+
+    /**
+     * Действия
+     */
+    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ScenarioAction> actions = new ArrayList<>();
 }

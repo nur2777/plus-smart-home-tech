@@ -10,6 +10,8 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.deserializer.HubEventDeserializer;
 import ru.yandex.practicum.kafka.telemetry.event.HubEventAvro;
+import ru.yandex.practicum.service.HubEventService;
+import ru.yandex.practicum.service.HubEventServiceImpl;
 
 import java.time.Duration;
 import java.util.List;
@@ -29,7 +31,10 @@ public class HubEventProcessor implements Runnable {
     private final KafkaConsumer<String, HubEventAvro> hubEventConsumer;
     private static final List<String> CONSUMER_TOPICS = List.of("telemetry.hubs.v1");
 
-    public HubEventProcessor() {
+    private final HubEventService hubEventService;
+
+    public HubEventProcessor(HubEventService hubEventService) {
+        this.hubEventService = hubEventService;
         hubConsumerProps = getHubConsumerProperties();
         hubEventConsumer = new KafkaConsumer<>(hubConsumerProps);
         Runtime.getRuntime().addShutdownHook(new Thread(hubEventConsumer::wakeup));
@@ -43,8 +48,10 @@ public class HubEventProcessor implements Runnable {
             while (true) {
                 ConsumerRecords<String, HubEventAvro> records = hubEventConsumer.poll(Duration.ofMillis(HUB_CONSUMER_ATTEMPT_TIMEOUT));
                 for (ConsumerRecord<String, HubEventAvro> record : records) {
+                    log.info("=".repeat(20));
                     log.info("Новое событие от хаба. Топик = {}, партиция = {}, смещение = {}, ключ: {}, значение: {}\n",
                             record.topic(), record.partition(), record.offset(), record.key(), record.value());
+                    hubEventService.saveHubEvent(record.value());
                 }
                 hubEventConsumer.commitAsync();
             }

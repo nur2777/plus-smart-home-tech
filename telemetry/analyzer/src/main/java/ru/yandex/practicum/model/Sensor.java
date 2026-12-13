@@ -1,9 +1,7 @@
 package ru.yandex.practicum.model;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 /**
  * Модель данных сенсора
@@ -12,7 +10,9 @@ import lombok.Setter;
 @Setter
 @Entity
 @NoArgsConstructor
-@Table(name = "sensor")
+@AllArgsConstructor
+@Builder
+@Table(name = "sensors")
 public class Sensor {
     /**
      * Идентификатор сенсора
