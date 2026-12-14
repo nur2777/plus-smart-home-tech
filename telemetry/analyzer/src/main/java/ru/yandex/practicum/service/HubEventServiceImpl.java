@@ -25,9 +25,6 @@ public class HubEventServiceImpl implements HubEventService{
     private final SensorRepository sensorRepository;
     private final ScenarioRepository scenarioRepository;
 
-    /**
-     * @param hubEventAvro - событие
-     */
     @Override
     @Transactional
     public void saveHubEvent(HubEventAvro hubEventAvro) {
@@ -39,7 +36,7 @@ public class HubEventServiceImpl implements HubEventService{
             case ScenarioAddedEventAvro scenarioAddedEventAvro ->
                     scenarioAdd(hubEventAvro.getHubId(),scenarioAddedEventAvro);
             case ScenarioRemovedEventAvro scenarioRemovedEventAvro->
-                    scanarioRemove(hubEventAvro.getHubId(),scenarioRemovedEventAvro.getName());
+                    scenarioRemove(hubEventAvro.getHubId(),scenarioRemovedEventAvro.getName());
             default -> log.debug("Тип события не найден: {}", hubEventAvro.getPayload().getClass().getSimpleName());
         }
     }
@@ -150,7 +147,7 @@ public class HubEventServiceImpl implements HubEventService{
      * @param hubId идентификатор хаба
      * @param name имя сценария
      */
-    private void scanarioRemove(String hubId, String name) {
+    private void scenarioRemove(String hubId, String name) {
         if (name == null) {
             log.error("Ошибка при удалении сценария. Имя сценария пусто.");
         } else {

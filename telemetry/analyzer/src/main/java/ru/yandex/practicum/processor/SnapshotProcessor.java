@@ -9,7 +9,9 @@ import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.stereotype.Component;
 import ru.yandex.practicum.deserializer.SensorsSnapshotDeserializer;
+import ru.yandex.practicum.grpc.telemetry.event.DeviceActionRequest;
 import ru.yandex.practicum.kafka.telemetry.event.SensorsSnapshotAvro;
+import ru.yandex.practicum.service.HubRouterSender;
 
 import java.time.Duration;
 import java.util.List;
@@ -28,7 +30,10 @@ public class SnapshotProcessor {
     private final KafkaConsumer<String, SensorsSnapshotAvro> snapshotConsumer;
     private static final List<String> CONSUMER_TOPICS = List.of("telemetry.snapshots.v1");
 
-    public SnapshotProcessor() {
+    private final HubRouterSender hubRouterSender;
+
+    public SnapshotProcessor(HubRouterSender hubRouterSender) {
+        this.hubRouterSender = hubRouterSender;
         snapshotConsumerProps = getSnapshotConsumerProperties();
         snapshotConsumer = new KafkaConsumer<>(snapshotConsumerProps);
         Runtime.getRuntime().addShutdownHook(new Thread(snapshotConsumer::wakeup));
@@ -45,6 +50,8 @@ public class SnapshotProcessor {
                 for (ConsumerRecord<String, SensorsSnapshotAvro> record : records) {
                     log.info("Новый снапшот. Топик = {}, партиция = {}, смещение = {}, ключ: {}, значение: {}\n",
                             record.topic(), record.partition(), record.offset(), record.key(), record.value());
+//                    DeviceActionRequest actionRequest = snapshotAnalyze(record.value()); // анализ снапшота
+//                    hubRouterSender.send(actionRequest); //отправка сообщений в hub-router после анализа
                 }
                 snapshotConsumer.commitAsync();
             }
@@ -72,5 +79,15 @@ public class SnapshotProcessor {
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getCanonicalName());
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, SensorsSnapshotDeserializer.class.getCanonicalName());
         return properties;
+    }
+
+    /** Метод анализирует снапшот состояния хаба
+     * @param snapshotAvro состояние хаба
+     * @return действие для отправки на устройство
+     */
+    private DeviceActionRequest snapshotAnalyze(SensorsSnapshotAvro snapshotAvro) {
+
+        return DeviceActionRequest.newBuilder()
+                .build();
     }
 }
