@@ -19,7 +19,11 @@ public class HubRouterSender {
     }
 
     public void send(DeviceActionRequest action) {
-        Empty empty = hubRouterClient.handleDeviceAction(action);
-        log.info("В hub-router отправлено действие  для хаба {}",action.getHubId());
+        try {
+            Empty response = hubRouterClient.handleDeviceAction(action);
+            log.info("В hub-router для хаба {} отправлено действие устройству {}",action.getHubId(),action.getAction().getSensorId());
+        } catch (Exception e) {
+            log.error("Ошибка при отправке действия по сценарию {}", action.getScenarioName(), e);
+        }
     }
 }
