@@ -26,7 +26,7 @@ public class ScenarioCondition {
      * Сценарий
      */
     @MapsId("scenarioId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "scenario_id")
     private Scenario scenario;
 
@@ -34,7 +34,7 @@ public class ScenarioCondition {
      * Сенсор
      */
     @MapsId("sensorId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "sensor_id")
     private Sensor sensor;
 
@@ -42,7 +42,7 @@ public class ScenarioCondition {
      * Условие
      */
     @MapsId("conditionId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "condition_id")
     private Condition condition;
 }

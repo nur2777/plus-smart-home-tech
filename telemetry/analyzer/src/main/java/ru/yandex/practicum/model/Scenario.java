@@ -42,13 +42,13 @@ public class Scenario {
      * Условия
      */
     @Builder.Default
-    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<ScenarioCondition> conditions = new ArrayList<>();
 
     /**
      * Действия
      */
     @Builder.Default
-    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     private List<ScenarioAction> actions = new ArrayList<>();
 }

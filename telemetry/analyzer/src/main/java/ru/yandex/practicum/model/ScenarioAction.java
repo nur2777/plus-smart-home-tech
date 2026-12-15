@@ -27,7 +27,7 @@ public class ScenarioAction {
      * Сценарий
      */
     @MapsId("scenarioId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "scenario_id")
     private Scenario scenario;
 
@@ -35,7 +35,7 @@ public class ScenarioAction {
      * Устройство
      */
     @MapsId("sensorId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "sensor_id")
     private Sensor sensor;
 
@@ -43,7 +43,7 @@ public class ScenarioAction {
      * Действие
      */
     @MapsId("actionId")
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "action_id")
     private Action action;
 }

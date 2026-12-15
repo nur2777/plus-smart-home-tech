@@ -11,16 +11,15 @@ import org.springframework.stereotype.Component;
 import ru.yandex.practicum.dao.ScenarioRepository;
 import ru.yandex.practicum.deserializer.SensorsSnapshotDeserializer;
 import ru.yandex.practicum.grpc.telemetry.event.DeviceActionRequest;
-import ru.yandex.practicum.kafka.telemetry.event.SensorsSnapshotAvro;
+import ru.yandex.practicum.kafka.telemetry.event.*;
 import ru.yandex.practicum.mapping.DeviceActionRequestMap;
-import ru.yandex.practicum.model.Scenario;
-import ru.yandex.practicum.model.ScenarioAction;
-import ru.yandex.practicum.model.ScenarioCondition;
+import ru.yandex.practicum.model.*;
 import ru.yandex.practicum.service.HubRouterSender;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 import static ru.yandex.practicum.processor.HubEventProcessor.KAFKA_SERVER;
@@ -133,10 +132,117 @@ public class SnapshotProcessor {
      * @return результат сравнения
      */
     private boolean analyzeConditionForScenario(SensorsSnapshotAvro snapshotAvro,  List<ScenarioCondition> conditions) {
-//        for (ScenarioCondition condition : conditions) {
-//            null;
-//        }
-
-        return false;
+        if (conditions == null || conditions.isEmpty()) {
+            log.info("Список условий пуст. Анализ не выполнен.");
+            return false;
+        }
+        if (snapshotAvro == null) {
+            log.info("Снапшот пуст. Анализ не выполнен.");
+            return false;
+        }
+        Map<String, SensorStateAvro> sensorsState = snapshotAvro.getSensorsState();
+        if (sensorsState == null || sensorsState.isEmpty()) {
+            log.info("В снапшоте нет состояний датчиков. Анализ не выполнен.");
+            return false;
+        }
+        // проходимся по каждому условию и сравниваем значения
+        for (ScenarioCondition scenarioCondition : conditions) {
+            String sensorId = scenarioCondition.getId().getSensorId();
+            Condition condition = scenarioCondition.getCondition();
+            if (condition == null) {
+                log.warn("Условие для датчика {} отсутствует", sensorId);
+                return false;
+            }
+            SensorStateAvro sensorState = sensorsState.get(sensorId);
+            if (sensorState == null) {
+                log.info("Датчик {} отсутствует в снапшоте — условие не выполнено", sensorId);
+                return false;
+            }
+            Integer sensorValue = getSensorValue(sensorState.getData(), condition.getType());
+            if (sensorValue == null) {
+                log.info("Не удалось извлечь значение для датчика {} типа {}",sensorId, condition.getType());
+                return false;
+            }
+            Integer conditionValue = condition.getValue();
+            if (conditionValue == null) {
+                log.error("Значение в условии для датчика {} не задано", sensorId);
+                return false;
+            }
+            boolean compareResult = compare(sensorValue, conditionValue, condition.getOperation());
+            log.info("Датчик {}: значение={}, операция={}, значение условия={} -> {}",
+                    sensorId, sensorValue, condition.getOperation(), conditionValue, compareResult);
+            if (!compareResult) {
+                return false; // хотя бы одно условие не выполнено
+            }
+        }
+        return true; // все условия выполнены
     }
+
+    /** Получает числовое значение из состояния датчика
+     * @param data состояние датчика
+     * @param type тип условия
+     * @return числовое значение
+     */
+    private Integer getSensorValue(Object data, ConditionType type) {
+        if (data == null || type == null) {
+            return null;
+        }
+        switch (type) {
+            case TEMPERATURE:
+                if (data.getClass() == ClimateSensorAvro.class) {
+                    return ((ClimateSensorAvro) data).getTemperatureC();
+                }
+                if (data.getClass() == TemperatureSensorAvro.class) {
+                    return ((TemperatureSensorAvro) data).getTemperatureC();
+                }
+                return null;
+            case HUMIDITY:
+                if (data.getClass() == ClimateSensorAvro.class) {
+                    return ((ClimateSensorAvro) data).getHumidity();
+                }
+                return null;
+
+            case CO2LEVEL:
+                if (data.getClass() == ClimateSensorAvro.class) {
+                    return ((ClimateSensorAvro) data).getCo2Level();
+                }
+                return null;
+            case LUMINOSITY:
+                if (data.getClass() == LightSensorAvro.class) {
+                    return ((LightSensorAvro) data).getLuminosity();
+                }
+                return null;
+            case MOTION:
+                if (data.getClass() == MotionSensorAvro.class) {
+                    return ((MotionSensorAvro) data).getMotion() ? 1 : 0;
+                }
+                return null;
+            case SWITCH:
+                if (data.getClass() == SwitchSensorAvro.class) {
+                    return ((SwitchSensorAvro) data).getState() ? 1 : 0;
+                }
+                return null;
+            default:
+                return null;
+        }
+    }
+
+
+    /**
+     * Сравнивает значение из снапшота с заданным согласно операции.
+     * @param sensorValue значение из сенсора
+     * @param conditionValue значение в условии
+     * @return результат сравнения
+     */
+    private boolean compare(int sensorValue, int conditionValue, ConditionOperation operation) {
+        if (operation == null) {
+            return false;
+        }
+        return switch (operation) {
+            case EQUALS -> sensorValue == conditionValue;
+            case GREATER_THAN -> sensorValue > conditionValue;
+            case LOWER_THAN -> sensorValue < conditionValue;
+        };
+    }
+
 }
