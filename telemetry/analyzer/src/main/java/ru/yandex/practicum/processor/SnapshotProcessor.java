@@ -8,6 +8,7 @@ import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.stereotype.Component;
+import ru.yandex.practicum.config.KafkaProperties;
 import ru.yandex.practicum.dao.ScenarioRepository;
 import ru.yandex.practicum.deserializer.SensorsSnapshotDeserializer;
 import ru.yandex.practicum.grpc.telemetry.event.DeviceActionRequest;
@@ -22,24 +23,22 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-import static ru.yandex.practicum.processor.HubEventProcessor.KAFKA_SERVER;
-
 /**
  * Класс отвечает за цикл опроса брокера и обработки снапшотов от датчиков
  */
 @Slf4j
 @Component
 public class SnapshotProcessor {
-    public static final int SNAPSHOT_CONSUME_ATTEMPT_TIMEOUT = 500;
     private final Properties snapshotConsumerProps;
     private final KafkaConsumer<String, SensorsSnapshotAvro> snapshotConsumer;
-    private static final List<String> CONSUMER_TOPICS = List.of("telemetry.snapshots.v1");
     private final ScenarioRepository scenarioRepository;
     private final HubRouterSender hubRouterSender;
+    private final KafkaProperties kafkaProperties;
 
-    public SnapshotProcessor(ScenarioRepository scenarioRepository, HubRouterSender hubRouterSender) {
+    public SnapshotProcessor(ScenarioRepository scenarioRepository, HubRouterSender hubRouterSender, KafkaProperties kafkaProperties) {
         this.scenarioRepository = scenarioRepository;
         this.hubRouterSender = hubRouterSender;
+        this.kafkaProperties = kafkaProperties;
         snapshotConsumerProps = getSnapshotConsumerProperties();
         snapshotConsumer = new KafkaConsumer<>(snapshotConsumerProps);
         Runtime.getRuntime().addShutdownHook(new Thread(snapshotConsumer::wakeup));
@@ -50,9 +49,10 @@ public class SnapshotProcessor {
      */
     public void start() {
         try {
-            snapshotConsumer.subscribe(CONSUMER_TOPICS);
+            snapshotConsumer.subscribe(List.of(kafkaProperties.getTopics().getSnapshots()));
             while (true) {
-                ConsumerRecords<String, SensorsSnapshotAvro> records = snapshotConsumer.poll(Duration.ofMillis(SNAPSHOT_CONSUME_ATTEMPT_TIMEOUT));
+                ConsumerRecords<String, SensorsSnapshotAvro> records = snapshotConsumer
+                        .poll(Duration.ofMillis(kafkaProperties.getConsumer().getPollTimeoutMs()));
                 for (ConsumerRecord<String, SensorsSnapshotAvro> record : records) {
                     log.info("Новый снапшот. Топик = {}, партиция = {}, смещение = {}, ключ: {}, значение: {}\n",
                             record.topic(), record.partition(), record.offset(), record.key(), record.value());
@@ -83,11 +83,11 @@ public class SnapshotProcessor {
     /**  Метод формирует настройки консьюмера для снапшота
      * @return настройки коньсюмера
      */
-    private static Properties getSnapshotConsumerProperties() {
+    private Properties getSnapshotConsumerProperties() {
         Properties properties = new Properties();
-        properties.put(ConsumerConfig.CLIENT_ID_CONFIG, "SnapshotConsumer");
-        properties.put(ConsumerConfig.GROUP_ID_CONFIG, "analyzer.snapshot.group.id");
-        properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA_SERVER);
+        properties.put(ConsumerConfig.CLIENT_ID_CONFIG, kafkaProperties.getConsumer().getSnapshotClientId());
+        properties.put(ConsumerConfig.GROUP_ID_CONFIG, kafkaProperties.getConsumer().getSnapshotGroupId());
+        properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getServers());
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getCanonicalName());
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, SensorsSnapshotDeserializer.class.getCanonicalName());
         return properties;

@@ -8,10 +8,10 @@ import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.stereotype.Component;
+import ru.yandex.practicum.config.KafkaProperties;
 import ru.yandex.practicum.deserializer.HubEventDeserializer;
 import ru.yandex.practicum.kafka.telemetry.event.HubEventAvro;
 import ru.yandex.practicum.service.HubEventService;
-import ru.yandex.practicum.service.HubEventServiceImpl;
 
 import java.time.Duration;
 import java.util.List;
@@ -24,16 +24,13 @@ import java.util.Properties;
 @Slf4j
 @Component
 public class HubEventProcessor implements Runnable {
-    public static final String KAFKA_SERVER = "localhost:9092";
-
-    public static final int HUB_CONSUMER_ATTEMPT_TIMEOUT = 500;
     private final Properties hubConsumerProps;
     private final KafkaConsumer<String, HubEventAvro> hubEventConsumer;
-    private static final List<String> CONSUMER_TOPICS = List.of("telemetry.hubs.v1");
-
+    private final KafkaProperties kafkaProperties;
     private final HubEventService hubEventService;
 
-    public HubEventProcessor(HubEventService hubEventService) {
+    public HubEventProcessor(KafkaProperties kafkaProperties, HubEventService hubEventService) {
+        this.kafkaProperties = kafkaProperties;
         this.hubEventService = hubEventService;
         hubConsumerProps = getHubConsumerProperties();
         hubEventConsumer = new KafkaConsumer<>(hubConsumerProps);
@@ -44,9 +41,10 @@ public class HubEventProcessor implements Runnable {
     @Override
     public void run() {
         try {
-            hubEventConsumer.subscribe(CONSUMER_TOPICS);
+            hubEventConsumer.subscribe(List.of(kafkaProperties.getTopics().getHubEvents()));
             while (true) {
-                ConsumerRecords<String, HubEventAvro> records = hubEventConsumer.poll(Duration.ofMillis(HUB_CONSUMER_ATTEMPT_TIMEOUT));
+                ConsumerRecords<String, HubEventAvro> records = hubEventConsumer
+                        .poll(Duration.ofMillis(kafkaProperties.getConsumer().getPollTimeoutMs()));
                 for (ConsumerRecord<String, HubEventAvro> record : records) {
                     log.info("=".repeat(20));
                     log.info("Новое событие от хаба. Топик = {}, партиция = {}, смещение = {}, ключ: {}, значение: {}\n",
@@ -71,11 +69,11 @@ public class HubEventProcessor implements Runnable {
     /**  Метод формирует настройки консьюмера для хаба
      * @return настройки коньсюмера
      */
-    private static Properties getHubConsumerProperties() {
+    private Properties getHubConsumerProperties() {
         Properties properties = new Properties();
-        properties.put(ConsumerConfig.CLIENT_ID_CONFIG, "HubEventConsumer");
-        properties.put(ConsumerConfig.GROUP_ID_CONFIG, "analyzer.hub.event.group.id");
-        properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA_SERVER);
+        properties.put(ConsumerConfig.CLIENT_ID_CONFIG, kafkaProperties.getConsumer().getHubClientId());
+        properties.put(ConsumerConfig.GROUP_ID_CONFIG, kafkaProperties.getConsumer().getHubGroupId());
+        properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getServers());
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getCanonicalName());
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, HubEventDeserializer.class.getCanonicalName());
         return properties;
