@@ -51,7 +51,7 @@ public class HubEventProcessor implements Runnable {
                             record.topic(), record.partition(), record.offset(), record.key(), record.value());
                     hubEventService.saveHubEvent(record.value());
                 }
-                hubEventConsumer.commitAsync();
+                hubEventConsumer.commitSync();
             }
         } catch (WakeupException ignored) {
         } catch (Exception e) {
@@ -76,6 +76,8 @@ public class HubEventProcessor implements Runnable {
         properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getServers());
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getCanonicalName());
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, HubEventDeserializer.class.getCanonicalName());
+        properties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         return properties;
     }
 }

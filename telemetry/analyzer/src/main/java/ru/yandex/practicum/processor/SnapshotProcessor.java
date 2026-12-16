@@ -65,7 +65,7 @@ public class SnapshotProcessor {
                         log.info("Анализ состояния датчиков в снапшоте и существующих сценариев не выявил возможных действий.");
                     }
                 }
-                snapshotConsumer.commitAsync();
+                snapshotConsumer.commitSync();
             }
         } catch (WakeupException ignored) {
         } catch (Exception e) {
@@ -90,6 +90,8 @@ public class SnapshotProcessor {
         properties.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaProperties.getServers());
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getCanonicalName());
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, SensorsSnapshotDeserializer.class.getCanonicalName());
+        properties.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        properties.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         return properties;
     }
 

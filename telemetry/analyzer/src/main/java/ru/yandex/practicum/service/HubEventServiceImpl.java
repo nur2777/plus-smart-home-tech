@@ -16,6 +16,7 @@ import ru.yandex.practicum.model.Sensor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Slf4j
@@ -111,13 +112,20 @@ public class HubEventServiceImpl implements HubEventService{
             log.error("Ошибка при добавлении сценария. Сценарий не содержит действий");
             return;
         }
-
-        Scenario scenario = Scenario.builder()
-                .hubId(hubId)
-                .name(scenarioAvro.getName())
-                .actions(new ArrayList<>())
-                .conditions(new ArrayList<>())
-                .build();
+        Optional<Scenario> findScenario = scenarioRepository.findByHubIdAndName(hubId,scenarioAvro.getName());
+        Scenario scenario;
+        if (findScenario.isEmpty()) {
+            log.info("Сценария '{}' для хаба {} не существует. Создаем новый.",scenarioAvro.getName(),hubId);
+            scenario = Scenario.builder()
+                    .hubId(hubId)
+                    .name(scenarioAvro.getName())
+                    .actions(new ArrayList<>())
+                    .conditions(new ArrayList<>())
+                    .build();
+        } else {
+            log.info("Найден существующий сценарий '{}' для хаба {}. Обновляем.",scenarioAvro.getName(),hubId);
+            scenario = findScenario.get();
+        }
 
         List<ScenarioCondition> conditions = scenarioAvro.getConditions().stream()
                 .map(conditionAvro -> ScenarioCondition.builder()
