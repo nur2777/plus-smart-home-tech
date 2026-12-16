@@ -125,3 +125,4 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
+/telemetry/collector/collector-spec.json
