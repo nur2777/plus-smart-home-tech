@@ -2,12 +2,14 @@ package ru.yandex.practicum.model;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import lombok.Builder;
 import lombok.Data;
 
 /**
  * Класс описывающий условие сценария, которое содержит информацию о датчике, типе условия, операции и значении
  */
 @Data
+@Builder
 public class ScenarioCondition {
 
     /**
