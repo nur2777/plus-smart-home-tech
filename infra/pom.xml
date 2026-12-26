@@ -12,4 +12,5 @@
     <artifactId>infra</artifactId>
     <packaging>pom</packaging>
 
+    <dependencyManagement></dependencyManagement>
 </project>

@@ -1,0 +1,30 @@
+  # DataBase
+spring:
+  datasource:
+    driverClassName: org.postgresql.Driver
+    url: "jdbc:postgresql://localhost:5432/telemetry_analyzer"
+    username: dbuser
+    password: "12345"
+
+  # --- Kafka ---
+analyzer:
+  kafka:
+    servers: "localhost:9092"
+    topics:
+      snapshots: telemetry.snapshots.v1
+      hub-events: telemetry.hubs.v1
+    consumer:
+      snapshot-group-id: analyzer.snapshot.group.id
+      hub-group-id: analyzer.hub.group.id
+      snapshot-client-id: SnapshotConsumer
+      hub-client-id: HubEventConsumer
+      poll-timeout-ms: 500
+
+  # gRPC-server
+grpc:
+  client:
+    hub-router:
+      address: "static://localhost:59090"
+      enableKeepAlive: true
+      keepAliveWithoutCalls: true
+      negotiationType: plaintext
