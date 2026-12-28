@@ -126,3 +126,5 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 /telemetry/collector/collector-spec.json
+/commerce/product-service/product-service-api-spec-21.json
+/commerce/inventory-service/inventory-service-api-spec-21.json
