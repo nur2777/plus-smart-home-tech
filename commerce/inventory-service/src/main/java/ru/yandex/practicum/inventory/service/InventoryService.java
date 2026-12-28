@@ -33,7 +33,7 @@ public interface InventoryService {
      * @param request данные о резервируемом количестве
      * @return Результат резервирования
      */
-    ReserveResponse reserv(ReserveRequest request);
+    ReserveResponse reserve(ReserveRequest request);
 
     /** Метод возвращает остатки для конкретного товара
      * @param productId указанный товар

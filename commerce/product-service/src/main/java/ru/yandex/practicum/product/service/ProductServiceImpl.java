@@ -116,7 +116,7 @@ public class ProductServiceImpl implements ProductService{
     }
 
     /** Метод проверяет идентификатор и существование товара в каталоге
-     * @param productId - идентификатор пользователя
+     * @param productId - идентификатор товара
      * @return объект товара
      */
     private Product productCheck(Long productId) {

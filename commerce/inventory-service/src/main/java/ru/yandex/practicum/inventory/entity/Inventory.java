@@ -33,19 +33,19 @@ public class Inventory {
      * Общее количество товара на складе
      */
     @Column(name = "quantity", nullable = false)
-    private Long quantity;
+    private Integer quantity;
 
     /**
      * Зарезервированное количество
      */
     @Column(name = "reserved_quantity", nullable = false)
-    private Long reservedQuantity;
+    private Integer reservedQuantity;
 
     /**
      * Доступное количество
      */
     @Column(name = "available_quantity", nullable = false)
-    private Long availableQuantity;
+    private Integer availableQuantity;
 
     /**
      * Для использования optimistic locking
