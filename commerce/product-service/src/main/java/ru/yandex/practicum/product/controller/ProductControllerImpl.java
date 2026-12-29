@@ -10,7 +10,6 @@ import ru.yandex.practicum.product.dto.UpdateProductRequest;
 import ru.yandex.practicum.product.service.ProductService;
 
 import java.util.Collection;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/products")
