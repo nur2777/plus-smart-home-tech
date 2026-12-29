@@ -3,7 +3,7 @@ spring:
   datasource:
     driverClassName: org.postgresql.Driver
     url: "jdbc:postgresql://localhost:5432/inventory_db"
-    username: inventory
+    username: dbuser
     password: "12345"
   jpa:
     hibernate:
