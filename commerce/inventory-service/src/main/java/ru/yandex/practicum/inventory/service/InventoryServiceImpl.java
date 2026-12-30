@@ -30,9 +30,6 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     public Collection<InventoryDto> getInventories() {
         List<Inventory> inventories  = inventoryRepository.findAll();
-        if (inventories.isEmpty()) {
-            throw new NotFoundException("Товарные запасы на складе отсутствуют!");
-        }
         return inventories.stream()
                 .map(InventoryMap::inventoryDtoFromInventory)
                 .toList();

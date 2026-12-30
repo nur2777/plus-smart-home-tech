@@ -1,6 +1,7 @@
 package ru.yandex.practicum.order.controller;
 
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -12,6 +13,7 @@ import java.util.Collection;
 
 @RestController
 @RequestMapping("/api/orders")
+@Slf4j
 public class OrderControllerImpl implements OrderController{
     private final OrderService orderService;
 

@@ -29,9 +29,6 @@ public class OrderServiceImpl implements OrderService{
     @Override
     public Collection<OrderDto> getOrders() {
         List<Order> orders = orderRepository.findAll();
-        if (orders.isEmpty()) {
-            throw new NotFoundException("Заказы отсутствуют!");
-        }
         return orders.stream()
                 .map(OrderMap::orderToOrderDto)
                 .toList();

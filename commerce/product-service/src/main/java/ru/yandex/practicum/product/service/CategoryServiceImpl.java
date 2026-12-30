@@ -32,9 +32,6 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public Collection<CategoryDto> getCategories() {
         List<Category> categories = categoryRepository.findAll();
-        if (categories.isEmpty()) {
-            throw new NotFoundException("Категории отсутствуют!");
-        }
         return categories.stream()
                 .map(CategoryMap::categoryToCategoryDto)
                 .toList();

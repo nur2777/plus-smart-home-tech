@@ -29,9 +29,6 @@ public class ProductServiceImpl implements ProductService{
     @Override
     public Collection<ProductDto> getProducts() {
         List<Product> products = productRepository.findByActive(true);
-        if (products.isEmpty()) {
-            throw new NotFoundException("Активные товары в каталоге отсутствуют!");
-        }
         return products.stream()
                 .map(ProductMap::productDtoFromProduct)
                 .toList();
