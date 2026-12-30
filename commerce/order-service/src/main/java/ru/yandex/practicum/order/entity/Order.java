@@ -38,14 +38,14 @@ public class Order {
      * Электронная почта покупателя
      */
     @Column(name = "customer_email", nullable = false)
-    private String customer_email;
+    private String customerEmail;
 
     /**
      * Статус заказа
      */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private String status;
+    private OrderStatus status;
 
     /**
      * Общая стоимость заказа
