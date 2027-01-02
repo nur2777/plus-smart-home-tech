@@ -62,7 +62,7 @@ public class OrderServiceImpl implements OrderService{
             throw new ValidationException("Не указан идентификатор заказа для поиска");
         }
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ValidationException("Заказ с id " + orderId + " не найден"));
+                .orElseThrow(() -> new NotFoundException("Заказ с id " + orderId + " не найден"));
         return OrderMap.orderToOrderDto(order);
     }
 
