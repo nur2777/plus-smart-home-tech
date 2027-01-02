@@ -18,3 +18,7 @@ spring:
 # Port
 server:
   port: 0
+
+eureka:
+  instance:
+    instance-id: localhost:${spring.application.name}:${server.port}
