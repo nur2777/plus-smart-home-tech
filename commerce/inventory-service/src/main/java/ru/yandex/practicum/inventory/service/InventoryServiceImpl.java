@@ -63,7 +63,7 @@ public class InventoryServiceImpl implements InventoryService {
             throw new ValidationException("При создании записи о товаре не указано количество quantity");
         }
         if (inventoryRepository.findByProductId(request.productId()).isPresent()) {
-            throw new ValidationException("Запись с productId=" + request.productId() + " в товарных запасах уже существует! Повторное создание запрещено.");
+            throw new IllegalArgumentException("Запись с productId=" + request.productId() + " в товарных запасах уже существует! Повторное создание запрещено.");
         }
         Inventory newInventory = new Inventory();
         newInventory.setProductId(request.productId());
